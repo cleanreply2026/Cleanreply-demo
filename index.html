@@ -11,85 +11,65 @@ h1{color:#087d72}
 label{display:block;margin-top:15px;font-weight:bold}
 input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #bbb;border-radius:8px;font-size:16px}
 button{width:100%;padding:13px;margin-top:18px;border:0;border-radius:8px;background:#087d72;color:white;font-size:16px}
-#result{white-space:pre-line;background:#e9f7f3;padding:14px;margin-top:18px;border-radius:8px;display:none}
-small{display:block;margin-top:12px;line-height:1.5}
+#result{white-space:pre-line;background:#e9f7f3;padding:14px;margin-top:18px;border-radius:8px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
 <h1>CleanReply</h1>
 <p>Préparez vos devis de ménage en quelques secondes.</p>
-
-<label>Nom du client
-<input id="client" placeholder="Nom du client">
-</label>
-
-<label>Surface à nettoyer (m²)
-<input id="surface" type="number" min="0" placeholder="80">
-</label>
-
-<label>Prix par m² (€)
-<input id="prix" type="number" min="0" step="0.01" value="2.50">
-</label>
-
-<label>Prestations supplémentaires (€)
-<input id="extras" type="number" min="0" step="0.01" value="0">
-</label>
-
-<small>
-Saisissez les prix en euros. Le devis affiche aussi
-leur équivalent en francs CFA (XAF, Cameroun).
-<br>1 € = 655,957 FCFA. Équivalents arrondis au franc.
-</small>
-
+<label>Nom du client<input id="client" placeholder="Nom du client"></label>
+<label>Surface à nettoyer (m²)<input id="surface" type="number" min="0" placeholder="80"></label>
+<label>Prix par m² (€)<input id="prix" type="number" min="0" step="0.01" value="2.50"></label>
+<label>Prestations supplémentaires (€)<input id="extras" type="number" min="0" step="0.01" value="0"></label>
+<p>Saisissez les prix en euros. Le devis affiche aussi les francs CFA (XAF). 1 € = 655,957 FCFA.</p>
 <button onclick="calculer()">Calculer le devis</button>
-<div id="result" aria-live="polite"></div>
-<button id="copy" style="display:none" onclick="copier()">
-Copier le devis
-</button>
+<div id="result" hidden aria-live="polite"></div>
+<button id="copy" hidden onclick="copier()">Copier le devis</button>
 </main>
-
 <script>
-let devis = '';
-const TAUX_CFA = 655.957;
-
-function montant(n) {
-  const euros = n.toLocaleString('fr-FR', {
-    style: 'currency',
-    currency: 'EUR'
-  });
-  const cfa = Math.round(n * TAUX_CFA)
-    .toLocaleString('fr-FR', {
-      maximumFractionDigits: 0
-    });
-  return euros + ' / ' + cfa + ' FCFA';
+let devis='';
+const el=id=>document.getElementById(id);
+function cacher(){
+devis='';el('result').hidden=true;el('copy').hidden=true;
 }
-
-function masquerDevis() {
-  devis = '';
-  document.getElementById('result').textContent = '';
-  document.getElementById('result').style.display = 'none';
-  document.getElementById('copy').style.display = 'none';
+function montant(n){
+return n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' / '+Math.round(n*655.957).toLocaleString('fr-FR')+' FCFA';
 }
-
-function calculer() {
-  masquerDevis();
-
-  const champs = ['surface', 'prix', 'extras']
-    .map(id => document.getElementById(id).value);
-
-  if (
-    champs.some(v => v.trim() === '') ||
-    !champs.every(v =>
-      Number.isFinite(Number(v)) && Number(v) >= 0
-    ) ||
-    Number(champs[0]) === 0
-  ) {
-    alert('Vérifiez les valeurs saisies.');
-    return;
-  }
-
-  const [surface, prix, extras] = champs.map(Number);
-  const nettoyage = Math.round(surface * prix * 100) / 100;
-  const supplements = Math.round(extras * 100) / 100;
-  const total = Math.round((nettoyage + supplements) * 100) / 
+function calculer(){
+cacher();
+const v=['surface','prix','extras'].map(id=>el(id).value);
+if(v.some(x=>x.trim()==='')||!v.every(x=>Number.isFinite(Number(x))&&Number(x)>=0)||Number(v[0])===0){
+alert('Vérifiez les valeurs saisies.');return;
+}
+const [s,p,e]=v.map(Number);
+const a=Math.round(s*p*100)/100;
+const b=Math.round(e*100)/100;
+const t=Math.round((a+b)*100)/100;
+if(![a,b,t,t*655.957].every(Number.isFinite)){
+alert('Montants trop élevés.');return;
+}
+devis=[
+'DEVIS CLEANREPLY',
+'Client : '+(el('client').value.trim()||'Non renseigné'),
+'Surface : '+s+' m²',
+'Nettoyage : '+montant(a),
+'Suppléments : '+montant(b),
+'TOTAL ESTIMÉ : '+montant(t),
+'',
+'1 € = 655,957 FCFA (XAF).',
+'Conversion arrondie au franc : un écart de 1 FCFA entre les lignes et le total est possible.',
+'Estimation indicative à confirmer avant intervention.'
+].join('\n');
+el('result').textContent=devis;
+el('result').hidden=false;el('copy').hidden=false;
+}
+async function copier(){
+try{await navigator.clipboard.writeText(devis);alert('Devis copié');}
+catch{alert('Sélectionnez le texte du devis pour le copier.');}
+}
+document.querySelectorAll('input').forEach(x=>x.addEventListener('input',cacher));
+</script>
+</body>
+</html>

@@ -1,1 +1,95 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CleanReply — Devis ménage</title><style>body{font-family:Arial,sans-serif;background:#f2f6f7;margin:0;padding:18px;color:#18313a}main{max-width:520px;margin:auto;background:white;padding:24px;border-radius:14px}h1{color:#087d72}label{display:block;margin-top:15px;font-weight:bold}input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #bbb;border-radius:8px;font-size:16px}button{width:100%;padding:13px;margin-top:18px;border:0;border-radius:8px;background:#087d72;color:white;font-size:16px}#result{white-space:pre-line;background:#e9f7f3;padding:14px;margin-top:18px;border-radius:8px;display:none}</style></head><body><main><h1>CleanReply</h1><p>Préparez vos devis de ménage en quelques secondes.</p><label>Nom du client<input id="client" placeholder="Nom du client"></label><label>Surface à nettoyer (m²)<input id="surface" type="number" min="0" placeholder="80"></label><label>Prix par m² (€)<input id="prix" type="number" min="0" step="0.01" value="2.50"></label><label>Prestations supplémentaires (€)<input id="extras" type="number" min="0" step="0.01" value="0"></label><button onclick="calculer()">Calculer le devis</button><div id="result"></div><button id="copy" style="display:none" onclick="copier()">Copier le devis</button></main><script>let devis='';function calculer(){let s=document.getElementById('surface').value,p=document.getElementById('prix').value,e=document.getElementById('extras').value;if(!s||!p||!e||![s,p,e].every(x=>Number.isFinite(Number(x))&&Number(x)>=0)||Number(s)===0){alert('Vérifiez les valeurs saisies.');return}let euros=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});devis='DEVIS CLEANREPLY\nClient : '+(document.getElementById('client').value.trim()||'Non renseigné')+'\nSurface : '+s+' m²\nNettoyage : '+euros(Number(s)*Number(p))+'\nSuppléments : '+euros(Number(e))+'\nTOTAL ESTIMÉ : '+euros(Number(s)*Number(p)+Number(e))+'\n\nEstimation indicative à confirmer avant intervention.';document.getElementById('result').textContent=devis;document.getElementById('result').style.display='block';document.getElementById('copy').style.display='block'}async function copier(){try{await navigator.clipboard.writeText(devis);alert('Devis copié')}catch{alert('Sélectionnez le texte du devis pour le copier.')}}</script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CleanReply — Devis ménage</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f6f7;margin:0;padding:18px;color:#18313a}
+main{max-width:520px;margin:auto;background:white;padding:24px;border-radius:14px}
+h1{color:#087d72}
+label{display:block;margin-top:15px;font-weight:bold}
+input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #bbb;border-radius:8px;font-size:16px}
+button{width:100%;padding:13px;margin-top:18px;border:0;border-radius:8px;background:#087d72;color:white;font-size:16px}
+#result{white-space:pre-line;background:#e9f7f3;padding:14px;margin-top:18px;border-radius:8px;display:none}
+small{display:block;margin-top:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<h1>CleanReply</h1>
+<p>Préparez vos devis de ménage en quelques secondes.</p>
+
+<label>Nom du client
+<input id="client" placeholder="Nom du client">
+</label>
+
+<label>Surface à nettoyer (m²)
+<input id="surface" type="number" min="0" placeholder="80">
+</label>
+
+<label>Prix par m² (€)
+<input id="prix" type="number" min="0" step="0.01" value="2.50">
+</label>
+
+<label>Prestations supplémentaires (€)
+<input id="extras" type="number" min="0" step="0.01" value="0">
+</label>
+
+<small>
+Saisissez les prix en euros. Le devis affiche aussi
+leur équivalent en francs CFA (XAF, Cameroun).
+<br>1 € = 655,957 FCFA. Équivalents arrondis au franc.
+</small>
+
+<button onclick="calculer()">Calculer le devis</button>
+<div id="result" aria-live="polite"></div>
+<button id="copy" style="display:none" onclick="copier()">
+Copier le devis
+</button>
+</main>
+
+<script>
+let devis = '';
+const TAUX_CFA = 655.957;
+
+function montant(n) {
+  const euros = n.toLocaleString('fr-FR', {
+    style: 'currency',
+    currency: 'EUR'
+  });
+  const cfa = Math.round(n * TAUX_CFA)
+    .toLocaleString('fr-FR', {
+      maximumFractionDigits: 0
+    });
+  return euros + ' / ' + cfa + ' FCFA';
+}
+
+function masquerDevis() {
+  devis = '';
+  document.getElementById('result').textContent = '';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('copy').style.display = 'none';
+}
+
+function calculer() {
+  masquerDevis();
+
+  const champs = ['surface', 'prix', 'extras']
+    .map(id => document.getElementById(id).value);
+
+  if (
+    champs.some(v => v.trim() === '') ||
+    !champs.every(v =>
+      Number.isFinite(Number(v)) && Number(v) >= 0
+    ) ||
+    Number(champs[0]) === 0
+  ) {
+    alert('Vérifiez les valeurs saisies.');
+    return;
+  }
+
+  const [surface, prix, extras] = champs.map(Number);
+  const nettoyage = Math.round(surface * prix * 100) / 100;
+  const supplements = Math.round(extras * 100) / 100;
+  const total = Math.round((nettoyage + supplements) * 100) / 
